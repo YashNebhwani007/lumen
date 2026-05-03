@@ -1,0 +1,232 @@
+"""
+RAG Pipeline — PDF parsing, text chunking, embedding, and retrieval.
+
+Handles the full document ingestion flow:
+  PDF file → page-level text → overlapping chunks → ChromaDB vectors
+
+Each chunk preserves its source page number and filename for citation.
+"""
+
+import uuid
+from pathlib import Path
+
+import fitz  # PyMuPDF
+import chromadb
+from chromadb.utils import embedding_functions
+from langchain_text_splitters import RecursiveCharacterTextSplitter
+
+from .config import settings
+
+
+# ── ChromaDB client (singleton, persistent) ─────────────────────
+_chroma_client = chromadb.PersistentClient(path=settings.CHROMA_DIR)
+
+# ── Embedding function (shared across collections) ──────────────
+_embedding_fn = embedding_functions.SentenceTransformerEmbeddingFunction(
+    model_name=settings.EMBEDDING_MODEL,
+)
+
+
+# ─────────────────────────────────────────────────────────────────
+# 1. PDF Parsing
+# ─────────────────────────────────────────────────────────────────
+def parse_pdf(file_path: str) -> list[dict]:
+    """
+    Extract text from a PDF file, page by page.
+
+    Returns:
+        List of dicts: [{"page_number": 1, "text": "...", "filename": "..."}]
+        Pages with no extractable text are skipped.
+    """
+    doc = fitz.open(file_path)
+    filename = Path(file_path).name
+    pages = []
+
+    for page_num in range(len(doc)):
+        page = doc[page_num]
+        text = page.get_text().strip()
+        if text:
+            pages.append({
+                "page_number": page_num + 1,  # 1-indexed
+                "text": text,
+                "filename": filename,
+            })
+
+    doc.close()
+    return pages
+
+
+# ─────────────────────────────────────────────────────────────────
+# 2. Text Chunking
+# ─────────────────────────────────────────────────────────────────
+def chunk_document(pages: list[dict]) -> list[dict]:
+    """
+    Split page-level text into overlapping chunks while preserving metadata.
+
+    Uses LangChain RecursiveCharacterTextSplitter with:
+      chunk_size  = settings.CHUNK_SIZE   (default 500)
+      chunk_overlap = settings.CHUNK_OVERLAP (default 50)
+
+    Returns:
+        List of dicts: [{"text": "...", "page_number": N, "filename": "...", "chunk_id": "..."}]
+    """
+    splitter = RecursiveCharacterTextSplitter(
+        chunk_size=settings.CHUNK_SIZE,
+        chunk_overlap=settings.CHUNK_OVERLAP,
+        length_function=len,
+        is_separator_regex=False,
+    )
+
+    chunks = []
+    for page in pages:
+        page_chunks = splitter.split_text(page["text"])
+        for chunk_text in page_chunks:
+            chunks.append({
+                "text": chunk_text,
+                "page_number": page["page_number"],
+                "filename": page["filename"],
+                "chunk_id": str(uuid.uuid4()),
+            })
+
+    return chunks
+
+
+# ─────────────────────────────────────────────────────────────────
+# 3. Embedding & Storage
+# ─────────────────────────────────────────────────────────────────
+def embed_and_store(chunks: list[dict], session_id: str) -> int:
+    """
+    Embed text chunks and store them in a ChromaDB collection for this session.
+
+    Uses ChromaDB's built-in SentenceTransformerEmbeddingFunction so
+    embeddings are generated automatically on add() and query().
+
+    Args:
+        chunks:     Output of chunk_document()
+        session_id: Unique session identifier
+
+    Returns:
+        Number of chunks stored.
+    """
+    collection = _chroma_client.get_or_create_collection(
+        name=f"session_{session_id}",
+        embedding_function=_embedding_fn,
+    )
+
+    if not chunks:
+        return 0
+
+    # ChromaDB add() expects parallel lists
+    collection.add(
+        ids=[c["chunk_id"] for c in chunks],
+        documents=[c["text"] for c in chunks],
+        metadatas=[
+            {"page_number": c["page_number"], "filename": c["filename"]}
+            for c in chunks
+        ],
+    )
+
+    return len(chunks)
+
+
+# ─────────────────────────────────────────────────────────────────
+# 4. Semantic Retrieval
+# ─────────────────────────────────────────────────────────────────
+def retrieve(query: str, session_id: str, top_k: int | None = None) -> list[dict]:
+    """
+    Retrieve the most relevant chunks for a query from the session's collection.
+
+    Args:
+        query:      User's question
+        session_id: Session to search in
+        top_k:      Number of results (defaults to settings.TOP_K)
+
+    Returns:
+        List of dicts: [{"text": "...", "page_number": N, "filename": "...", "distance": float}]
+        Sorted by relevance (lowest distance first).
+    """
+    if top_k is None:
+        top_k = settings.TOP_K
+
+    collection_name = f"session_{session_id}"
+
+    # Check if the collection exists
+    existing = [c.name for c in _chroma_client.list_collections()]
+    if collection_name not in existing:
+        return []
+
+    collection = _chroma_client.get_or_create_collection(
+        name=collection_name,
+        embedding_function=_embedding_fn,
+    )
+
+    # Ensure we don't request more results than available
+    count = collection.count()
+    if count == 0:
+        return []
+    effective_k = min(top_k, count)
+
+    results = collection.query(
+        query_texts=[query],
+        n_results=effective_k,
+    )
+
+    # Unpack ChromaDB's nested list format
+    retrieved = []
+    for i in range(len(results["ids"][0])):
+        retrieved.append({
+            "text": results["documents"][0][i],
+            "page_number": results["metadatas"][0][i]["page_number"],
+            "filename": results["metadatas"][0][i]["filename"],
+            "distance": results["distances"][0][i] if results.get("distances") else None,
+        })
+
+    return retrieved
+
+
+# ─────────────────────────────────────────────────────────────────
+# 5. Session Cleanup
+# ─────────────────────────────────────────────────────────────────
+def delete_session(session_id: str) -> bool:
+    """
+    Delete the ChromaDB collection for a session.
+
+    Returns True if deleted, False if the collection didn't exist.
+    """
+    collection_name = f"session_{session_id}"
+    existing = [c.name for c in _chroma_client.list_collections()]
+    if collection_name not in existing:
+        return False
+
+    _chroma_client.delete_collection(name=collection_name)
+    return True
+
+
+def get_session_info(session_id: str) -> dict | None:
+    """
+    Get metadata about a session's stored documents.
+
+    Returns dict with filenames and chunk counts, or None if session doesn't exist.
+    """
+    collection_name = f"session_{session_id}"
+    existing = [c.name for c in _chroma_client.list_collections()]
+    if collection_name not in existing:
+        return None
+
+    collection = _chroma_client.get_or_create_collection(
+        name=collection_name,
+        embedding_function=_embedding_fn,
+    )
+
+    count = collection.count()
+    if count == 0:
+        return {"total_chunks": 0, "files": []}
+
+    # Get all metadata to extract unique filenames
+    all_data = collection.get(include=["metadatas"])
+    filenames = list({m["filename"] for m in all_data["metadatas"]})
+
+    return {
+        "total_chunks": count,
+        "files": filenames,
+    }
