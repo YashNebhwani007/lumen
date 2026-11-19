@@ -29,3 +29,11 @@ def test_session_not_found(client: TestClient) -> None:
     resp = client.get("/session/non_existent_uuid_12345")
     assert resp.status_code == 404
     assert "detail" in resp.json()
+
+
+def test_upload_rejects_non_pdf(client: TestClient) -> None:
+    """Verify upload endpoint rejects files with non-pdf extension."""
+    files = {"file": ("malicious.txt", b"plain text data", "text/plain")}
+    resp = client.post("/upload", files=files)
+    assert resp.status_code == 400
+    assert "Only PDF files are supported" in resp.json()["detail"]
