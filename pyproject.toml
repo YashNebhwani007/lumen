@@ -47,3 +47,6 @@ select = ["E", "F", "I"]
 [tool.pytest.ini_options]
 testpaths = ["backend/tests"]
 asyncio_mode = "auto"
+
+[project.scripts]
+lumen = "backend.app.cli:main"
