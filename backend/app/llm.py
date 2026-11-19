@@ -61,6 +61,17 @@ _CHAT_SYSTEM_PROMPT = """You are a precise document Q&A assistant. Your role is 
 
 
 # ─────────────────────────────────────────────────────────────────
+def estimate_tokens(text: str) -> int:
+    """
+    Heuristic token count estimator based on 4 characters per token average.
+
+    Provides lightweight guard against exceeding model context limits.
+    """
+    if not text:
+        return 0
+    return max(1, len(text) // 4)
+
+
 # 1. Summary Generation
 # ─────────────────────────────────────────────────────────────────
 def generate_summary(full_text: str) -> dict:
