@@ -16,6 +16,7 @@ from pathlib import Path
 
 import aiofiles
 from fastapi import FastAPI, File, UploadFile, HTTPException, Request
+from fastapi.responses import JSONResponse
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
@@ -60,6 +61,30 @@ async def add_process_time_and_log(request: Request, call_next):
         f"{request.method} {request.url.path} → {response.status_code} ({duration_ms}ms)"
     )
     return response
+
+
+# ── Global Exception Handlers ───────────────────────────────────
+@app.exception_handler(ValueError)
+async def value_error_handler(request: Request, exc: ValueError):
+    """Handle validation and business logic ValueErrors."""
+    logger.warning(f"ValueError at {request.url.path}: {exc}")
+    return JSONResponse(
+        status_code=400,
+        content={"detail": str(exc), "error_type": "ValueError"},
+    )
+
+
+@app.exception_handler(Exception)
+async def unhandled_exception_handler(request: Request, exc: Exception):
+    """Fallback handler for uncaught server errors."""
+    logger.error(f"Unhandled server error at {request.url.path}: {exc}", exc_info=True)
+    return JSONResponse(
+        status_code=500,
+        content={
+            "detail": "An unexpected error occurred during processing.",
+            "error_type": type(exc).__name__,
+        },
+    )
 
 
 # ── Ensure directories exist ────────────────────────────────────
