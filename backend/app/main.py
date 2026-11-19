@@ -10,11 +10,12 @@ Every answer cites the exact page number it came from.
 import os
 import uuid
 import shutil
+import time
 import logging
 from pathlib import Path
 
 import aiofiles
-from fastapi import FastAPI, File, UploadFile, HTTPException
+from fastapi import FastAPI, File, UploadFile, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
@@ -46,6 +47,19 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+
+@app.middleware("http")
+async def add_process_time_and_log(request: Request, call_next):
+    """Log incoming HTTP request method/path and record execution latency header."""
+    start_time = time.perf_counter()
+    response = await call_next(request)
+    duration_ms = round((time.perf_counter() - start_time) * 1000, 2)
+    response.headers["X-Process-Time-Ms"] = str(duration_ms)
+    logger.info(
+        f"{request.method} {request.url.path} → {response.status_code} ({duration_ms}ms)"
+    )
+    return response
 
 
 # ── Ensure directories exist ────────────────────────────────────
