@@ -3,6 +3,7 @@ Unit tests for administrative maintenance scripts.
 """
 
 from pathlib import Path
+
 from scripts.clean_cache import clean_storage
 
 
@@ -25,5 +26,6 @@ def test_clean_storage(tmp_path: Path) -> None:
 def test_verify_env_check() -> None:
     """Verify check_environment executes and returns a boolean status."""
     from scripts.verify_env import check_environment
+
     result = check_environment()
     assert isinstance(result, bool)

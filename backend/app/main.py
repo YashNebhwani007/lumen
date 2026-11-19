@@ -7,23 +7,19 @@ with documents using RAG (Retrieval-Augmented Generation).
 Every answer cites the exact page number it came from.
 """
 
-import os
-import uuid
+import logging
 import shutil
 import time
-import logging
+import uuid
 from pathlib import Path
 
 import aiofiles
-from fastapi import FastAPI, File, UploadFile, HTTPException, Request
-from fastapi.responses import JSONResponse
+from fastapi import FastAPI, File, HTTPException, Request, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
-from pydantic import BaseModel, Field
+from fastapi.responses import JSONResponse
 
+from . import llm, rag_pipeline
 from .config import settings
-from . import rag_pipeline
-from . import llm
-
 
 # ── Logging ─────────────────────────────────────────────────────
 logging.basicConfig(
@@ -57,9 +53,7 @@ async def add_process_time_and_log(request: Request, call_next):
     response = await call_next(request)
     duration_ms = round((time.perf_counter() - start_time) * 1000, 2)
     response.headers["X-Process-Time-Ms"] = str(duration_ms)
-    logger.info(
-        f"{request.method} {request.url.path} → {response.status_code} ({duration_ms}ms)"
-    )
+    logger.info(f"{request.method} {request.url.path} → {response.status_code} ({duration_ms}ms)")
     return response
 
 
@@ -103,10 +97,10 @@ from .schemas import (  # noqa: E402
     UploadResponse,
 )
 
-
 # ─────────────────────────────────────────────────────────────────
 # Routes
 # ─────────────────────────────────────────────────────────────────
+
 
 @app.get("/", tags=["General"])
 async def root_index() -> dict[str, str]:
@@ -258,7 +252,9 @@ async def chat_with_document(request: ChatRequest):
         {
             "page_number": chunk["page_number"],
             "filename": chunk["filename"],
-            "text_snippet": chunk["text"][:150] + "..." if len(chunk["text"]) > 150 else chunk["text"],
+            "text_snippet": chunk["text"][:150] + "..."
+            if len(chunk["text"]) > 150
+            else chunk["text"],
         }
         for chunk in retrieved_chunks
     ]

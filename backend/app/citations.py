@@ -27,10 +27,12 @@ def parse_citations(text: str) -> list[dict[str, Any]]:
         page_tokens = re.split(r"[,\s]+", pages_str.strip())
         for token in page_tokens:
             if token.isdigit():
-                citations.append({
-                    "page_number": int(token),
-                    "filename": cleaned_filename,
-                })
+                citations.append(
+                    {
+                        "page_number": int(token),
+                        "filename": cleaned_filename,
+                    }
+                )
 
     return citations
 

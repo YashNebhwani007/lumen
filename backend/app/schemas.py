@@ -3,6 +3,7 @@ Pydantic v2 schemas for request and response validation across the Lumen API.
 """
 
 from typing import Any
+
 from pydantic import BaseModel, Field
 
 

@@ -4,10 +4,10 @@ Creates a small sample PDF, uploads it, chats with it, and cleans up.
 """
 
 import json
-import urllib.request
-import urllib.error
 import os
 import sys
+import urllib.error
+import urllib.request
 
 # We'll use PyMuPDF (fitz) to create a sample PDF for testing
 import fitz
@@ -79,10 +79,14 @@ def test_upload(pdf_path: str) -> str:
         file_data = f.read()
 
     body = (
-        f"--{boundary}\r\n"
-        f'Content-Disposition: form-data; name="file"; filename="{filename}"\r\n'
-        f"Content-Type: application/pdf\r\n\r\n"
-    ).encode() + file_data + f"\r\n--{boundary}--\r\n".encode()
+        (
+            f"--{boundary}\r\n"
+            f'Content-Disposition: form-data; name="file"; filename="{filename}"\r\n'
+            f"Content-Type: application/pdf\r\n\r\n"
+        ).encode()
+        + file_data
+        + f"\r\n--{boundary}--\r\n".encode()
+    )
 
     req = urllib.request.Request(
         f"{BASE_URL}/upload",
@@ -94,7 +98,7 @@ def test_upload(pdf_path: str) -> str:
     try:
         with urllib.request.urlopen(req) as resp:
             data = json.loads(resp.read())
-            print(f"   ✅ Upload successful!")
+            print("   ✅ Upload successful!")
             print(f"   Session ID: {data['session_id']}")
             print(f"   Filename:   {data['filename']}")
             print(f"   Pages:      {data['page_count']}")
@@ -110,11 +114,13 @@ def test_chat(session_id: str, query: str, chat_history: list = None):
     """Test the /chat endpoint."""
     print(f"\n💬 Testing /chat: '{query}' ...")
 
-    payload = json.dumps({
-        "query": query,
-        "session_id": session_id,
-        "chat_history": chat_history or [],
-    }).encode()
+    payload = json.dumps(
+        {
+            "query": query,
+            "session_id": session_id,
+            "chat_history": chat_history or [],
+        }
+    ).encode()
 
     req = urllib.request.Request(
         f"{BASE_URL}/chat",
@@ -162,13 +168,15 @@ def test_delete_session(session_id: str):
 
 def test_chat_after_delete(session_id: str):
     """Verify that chat fails after session deletion."""
-    print(f"\n🚫 Testing chat after deletion (should fail) ...")
+    print("\n🚫 Testing chat after deletion (should fail) ...")
 
-    payload = json.dumps({
-        "query": "test",
-        "session_id": session_id,
-        "chat_history": [],
-    }).encode()
+    payload = json.dumps(
+        {
+            "query": "test",
+            "session_id": session_id,
+            "chat_history": [],
+        }
+    ).encode()
 
     req = urllib.request.Request(
         f"{BASE_URL}/chat",
@@ -182,7 +190,7 @@ def test_chat_after_delete(session_id: str):
             print(f"   ❌ Chat should have failed but returned: {resp.read().decode()}")
     except urllib.error.HTTPError as e:
         if e.code == 404:
-            print(f"   ✅ Correctly returned 404 after session deletion")
+            print("   ✅ Correctly returned 404 after session deletion")
         else:
             print(f"   ⚠️  Unexpected error: {e.code} — {e.read().decode()}")
 
@@ -203,7 +211,9 @@ if __name__ == "__main__":
     test_session_info(session_id)
 
     # 4. Chat — factual question (answer should be in the document)
-    result1 = test_chat(session_id, "What accuracy did the RAG pipeline achieve on factual questions?")
+    result1 = test_chat(
+        session_id, "What accuracy did the RAG pipeline achieve on factual questions?"
+    )
 
     # 5. Chat — follow-up with history
     history = []

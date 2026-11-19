@@ -4,6 +4,7 @@ Pytest fixtures for Lumen backend test suite.
 
 from collections.abc import Generator
 from pathlib import Path
+
 import fitz
 import pytest
 from fastapi.testclient import TestClient

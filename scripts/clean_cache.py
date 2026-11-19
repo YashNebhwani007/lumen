@@ -3,7 +3,6 @@ Maintenance script to clean expired ChromaDB collections and uploaded PDFs.
 """
 
 import argparse
-import os
 import shutil
 import time
 from pathlib import Path

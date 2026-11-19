@@ -7,11 +7,13 @@ from backend.app.rag_pipeline import chunk_document
 
 def test_chunk_document_basic() -> None:
     """Verify chunking splits long text into appropriate chunk sizes."""
-    sample_pages = [{
-        "page_number": 1,
-        "text": "This is a sentence. " * 50,
-        "filename": "test.pdf",
-    }]
+    sample_pages = [
+        {
+            "page_number": 1,
+            "text": "This is a sentence. " * 50,
+            "filename": "test.pdf",
+        }
+    ]
     chunks = chunk_document(sample_pages, chunk_size=200, chunk_overlap=20)
     assert len(chunks) > 1
     for chunk in chunks:

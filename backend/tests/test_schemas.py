@@ -4,6 +4,7 @@ Unit tests for Pydantic request and response schema models.
 
 import pytest
 from pydantic import ValidationError
+
 from backend.app.schemas import ChatRequest, ChatResponse
 
 
@@ -35,6 +36,7 @@ def test_chat_response_serialization() -> None:
 def test_document_summary_defaults() -> None:
     """Verify DocumentSummary handles default empty list fields."""
     from backend.app.schemas import DocumentSummary
+
     doc = DocumentSummary(
         document_type="Report",
         one_line_summary="A short report.",
@@ -46,6 +48,7 @@ def test_document_summary_defaults() -> None:
 def test_page_chunk_validation() -> None:
     """Verify PageChunk validates page_number >= 1."""
     from backend.app.schemas import PageChunk
+
     chunk = PageChunk(
         chunk_id="chunk_uuid_1",
         text="Sample text content",
@@ -66,6 +69,7 @@ def test_page_chunk_validation() -> None:
 def test_session_info_response() -> None:
     """Verify SessionInfoResponse schema model."""
     from backend.app.schemas import SessionInfoResponse
+
     info = SessionInfoResponse(
         session_id="session_xyz",
         total_chunks=15,

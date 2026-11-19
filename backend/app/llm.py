@@ -12,7 +12,6 @@ from groq import Groq
 
 from .config import settings
 
-
 logger = logging.getLogger(__name__)
 
 # ── Groq client (singleton) ─────────────────────────────────────
@@ -21,6 +20,8 @@ _groq_client = Groq(api_key=settings.GROQ_API_KEY)
 
 from .prompts import (
     CHAT_SYSTEM_PROMPT as _CHAT_SYSTEM_PROMPT,
+)
+from .prompts import (
     SUMMARY_SYSTEM_PROMPT as _SUMMARY_SYSTEM_PROMPT,
 )
 
@@ -126,8 +127,7 @@ def generate_answer(
         context_parts = []
         for i, chunk in enumerate(retrieved_chunks, 1):
             context_parts.append(
-                f"[Chunk {i}] (Page {chunk['page_number']}, {chunk['filename']}):\n"
-                f"{chunk['text']}"
+                f"[Chunk {i}] (Page {chunk['page_number']}, {chunk['filename']}):\n{chunk['text']}"
             )
         context = "\n\n".join(context_parts)
 
@@ -142,10 +142,12 @@ def generate_answer(
         recent_history = chat_history[-6:]
         for msg in recent_history:
             if msg.get("role") in ("user", "assistant") and msg.get("content"):
-                messages.append({
-                    "role": msg["role"],
-                    "content": msg["content"],
-                })
+                messages.append(
+                    {
+                        "role": msg["role"],
+                        "content": msg["content"],
+                    }
+                )
 
     messages.append({"role": "user", "content": query})
 

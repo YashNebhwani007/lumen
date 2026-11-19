@@ -21,5 +21,5 @@ def test_estimate_tokens_scaling() -> None:
 def test_prompt_truncation_boundary() -> None:
     """Verify text truncation behaves predictably at SUMMARY_CHAR_LIMIT."""
     huge_text = "A" * (settings.SUMMARY_CHAR_LIMIT + 5000)
-    truncated = huge_text[:settings.SUMMARY_CHAR_LIMIT]
+    truncated = huge_text[: settings.SUMMARY_CHAR_LIMIT]
     assert len(truncated) == settings.SUMMARY_CHAR_LIMIT

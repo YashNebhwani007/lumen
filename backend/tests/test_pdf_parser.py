@@ -3,6 +3,7 @@ Unit tests for PDF parsing and page text extraction using PyMuPDF.
 """
 
 from pathlib import Path
+
 from backend.app.rag_pipeline import (
     get_pdf_metadata,
     is_scanned_pdf,

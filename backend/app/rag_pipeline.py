@@ -10,13 +10,12 @@ Each chunk preserves its source page number and filename for citation.
 import uuid
 from pathlib import Path
 
-import fitz  # PyMuPDF
 import chromadb
+import fitz  # PyMuPDF
 from chromadb.utils import embedding_functions
 from langchain_text_splitters import RecursiveCharacterTextSplitter
 
 from .config import settings
-
 
 # ── ChromaDB client (singleton, persistent) ─────────────────────
 _chroma_client = chromadb.PersistentClient(path=settings.CHROMA_DIR)
@@ -46,11 +45,13 @@ def parse_pdf(file_path: str) -> list[dict]:
         page = doc[page_num]
         text = page.get_text().strip()
         if text:
-            pages.append({
-                "page_number": page_num + 1,  # 1-indexed
-                "text": text,
-                "filename": filename,
-            })
+            pages.append(
+                {
+                    "page_number": page_num + 1,  # 1-indexed
+                    "text": text,
+                    "filename": filename,
+                }
+            )
 
     doc.close()
     return pages
@@ -145,12 +146,14 @@ def chunk_document(
     for page in pages:
         page_chunks = splitter.split_text(page["text"])
         for chunk_text in page_chunks:
-            chunks.append({
-                "text": chunk_text,
-                "page_number": page["page_number"],
-                "filename": page["filename"],
-                "chunk_id": str(uuid.uuid4()),
-            })
+            chunks.append(
+                {
+                    "text": chunk_text,
+                    "page_number": page["page_number"],
+                    "filename": page["filename"],
+                    "chunk_id": str(uuid.uuid4()),
+                }
+            )
 
     return chunks
 
@@ -200,10 +203,7 @@ def embed_and_store(chunks: list[dict], session_id: str) -> int:
     collection.add(
         ids=[c["chunk_id"] for c in chunks],
         documents=[c["text"] for c in chunks],
-        metadatas=[
-            {"page_number": c["page_number"], "filename": c["filename"]}
-            for c in chunks
-        ],
+        metadatas=[{"page_number": c["page_number"], "filename": c["filename"]} for c in chunks],
     )
 
     return len(chunks)
@@ -262,12 +262,14 @@ def retrieve(
         dist = results["distances"][0][i] if results.get("distances") else None
         if max_distance is not None and dist is not None and dist > max_distance:
             continue
-        retrieved.append({
-            "text": results["documents"][0][i],
-            "page_number": results["metadatas"][0][i]["page_number"],
-            "filename": results["metadatas"][0][i]["filename"],
-            "distance": dist,
-        })
+        retrieved.append(
+            {
+                "text": results["documents"][0][i],
+                "page_number": results["metadatas"][0][i]["page_number"],
+                "filename": results["metadatas"][0][i]["filename"],
+                "distance": dist,
+            }
+        )
 
     return retrieved
 
