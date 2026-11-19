@@ -41,3 +41,35 @@ def test_document_summary_defaults() -> None:
     )
     assert doc.main_topics == []
     assert doc.key_findings == []
+
+
+def test_page_chunk_validation() -> None:
+    """Verify PageChunk validates page_number >= 1."""
+    from backend.app.schemas import PageChunk
+    chunk = PageChunk(
+        chunk_id="chunk_uuid_1",
+        text="Sample text content",
+        page_number=2,
+        filename="test.pdf",
+    )
+    assert chunk.page_number == 2
+
+    with pytest.raises(ValidationError):
+        PageChunk(
+            chunk_id="chunk_uuid_2",
+            text="Text",
+            page_number=0,  # Must be >= 1
+            filename="test.pdf",
+        )
+
+
+def test_session_info_response() -> None:
+    """Verify SessionInfoResponse schema model."""
+    from backend.app.schemas import SessionInfoResponse
+    info = SessionInfoResponse(
+        session_id="session_xyz",
+        total_chunks=15,
+        files=["doc1.pdf", "doc2.pdf"],
+    )
+    assert info.total_chunks == 15
+    assert len(info.files) == 2

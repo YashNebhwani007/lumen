@@ -52,11 +52,10 @@ def test_chat_empty_session_returns_404(client: TestClient) -> None:
 
 
 def test_delete_nonexistent_session(client: TestClient) -> None:
-    """Verify deleting a nonexistent session returns false/clean response."""
+    """Verify deleting a nonexistent session returns 404."""
     resp = client.delete("/session/non_existent_session_id")
-    assert resp.status_code == 200
-    data = resp.json()
-    assert data["session_id"] == "non_existent_session_id"
+    assert resp.status_code == 404
+    assert "not found" in resp.json()["detail"].lower()
 
 
 def test_cors_headers_allowed_origin(client: TestClient) -> None:
