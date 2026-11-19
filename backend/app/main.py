@@ -75,6 +75,13 @@ class UploadResponse(BaseModel):
     chunk_count: int
 
 
+class HealthResponse(BaseModel):
+    status: str
+    version: str
+    groq_model: str
+    embedding_model: str
+
+
 class SessionInfoResponse(BaseModel):
     session_id: str
     total_chunks: int
@@ -85,10 +92,26 @@ class SessionInfoResponse(BaseModel):
 # Routes
 # ─────────────────────────────────────────────────────────────────
 
-@app.get("/health")
-async def health_check():
-    """Simple health check endpoint."""
-    return {"status": "healthy", "model": settings.GROQ_MODEL}
+@app.get("/", tags=["General"])
+async def root_index() -> dict[str, str]:
+    """Root endpoint returning service identity and status."""
+    return {
+        "service": "Lumen Document Intelligence API",
+        "status": "online",
+        "version": "1.0.0",
+        "docs_url": "/docs",
+    }
+
+
+@app.get("/health", response_model=HealthResponse, tags=["General"])
+async def health_check() -> dict[str, str]:
+    """Health check endpoint returning service status, version, and model configurations."""
+    return {
+        "status": "healthy",
+        "version": "1.0.0",
+        "groq_model": settings.GROQ_MODEL,
+        "embedding_model": settings.EMBEDDING_MODEL,
+    }
 
 
 @app.post("/upload", response_model=UploadResponse)
