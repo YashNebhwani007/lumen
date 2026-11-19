@@ -57,6 +57,23 @@ def parse_pdf(file_path: str) -> list[dict]:
 
 
 # ─────────────────────────────────────────────────────────────────
+def parse_multiple_pdfs(file_paths: list[str]) -> list[dict]:
+    """
+    Parse multiple PDF documents into a unified list of page text dicts.
+
+    Args:
+        file_paths: List of absolute file paths to PDF documents.
+
+    Returns:
+        Consolidated list of page dictionaries with filenames and page numbers.
+    """
+    all_pages: list[dict] = []
+    for fp in file_paths:
+        pages = parse_pdf(fp)
+        all_pages.extend(pages)
+    return all_pages
+
+
 # 2. Text Chunking
 # ─────────────────────────────────────────────────────────────────
 def chunk_document(pages: list[dict]) -> list[dict]:
