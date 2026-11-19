@@ -31,3 +31,16 @@ def test_cli_parse_subcommand(sample_pdf_path, capsys) -> None:
     captured = capsys.readouterr()
     assert "Extracted 2 pages" in captured.out
     assert "Page 1" in captured.out
+
+
+def test_cli_ask_subcommand_mocked(sample_pdf_path, monkeypatch, capsys) -> None:
+    """Verify lumen ask runs retrieval and prints grounded answer."""
+    def mock_chat(query, chunks, history=None):
+        return "Quantum computing uses superposition. 📄 Source: Page 1 (sample_doc.pdf)"
+
+    monkeypatch.setattr("backend.app.cli.chat_with_document", mock_chat)
+    exit_code = main(["ask", str(sample_pdf_path), "-q", "What is quantum computing?"])
+    assert exit_code == 0
+    captured = capsys.readouterr()
+    assert "superposition" in captured.out
+    assert "Page 1" in captured.out
