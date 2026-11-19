@@ -6,9 +6,16 @@ Provides terminal commands for local document parsing, summarization, and RAG Q&
 import argparse
 import json
 import sys
+import uuid
 from pathlib import Path
-from backend.app.rag_pipeline import parse_pdf
-from backend.app.llm import generate_summary
+from backend.app.rag_pipeline import (
+    chunk_document,
+    delete_session,
+    embed_and_store,
+    parse_pdf,
+    retrieve,
+)
+from backend.app.llm import chat_with_document, generate_summary
 
 
 def handle_parse(args: argparse.Namespace) -> int:
@@ -42,6 +49,29 @@ def handle_summarize(args: argparse.Namespace) -> int:
     return 0
 
 
+def handle_ask(args: argparse.Namespace) -> int:
+    """Perform RAG question answering against a PDF document."""
+    path = Path(args.pdf_path)
+    if not path.exists():
+        print(f"Error: File '{args.pdf_path}' does not exist.", file=sys.stderr)
+        return 1
+    pages = parse_pdf(str(path))
+    if not pages:
+        print("Error: Document has no extractable text.", file=sys.stderr)
+        return 1
+
+    temp_session = f"cli_{uuid.uuid4().hex[:8]}"
+    try:
+        chunks = chunk_document(pages)
+        embed_and_store(chunks, temp_session)
+        relevant_chunks = retrieve(args.query, temp_session, top_k=args.top_k)
+        answer = chat_with_document(args.query, relevant_chunks)
+        print("\n" + answer + "\n")
+    finally:
+        delete_session(temp_session)
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     """Construct top-level argument parser for lumen command."""
     parser = argparse.ArgumentParser(
@@ -63,6 +93,12 @@ def build_parser() -> argparse.ArgumentParser:
     summ_p = subparsers.add_parser("summarize", help="Generate structured document summary")
     summ_p.add_argument("pdf_path", help="Path to PDF file")
     summ_p.set_defaults(handler=handle_summarize)
+
+    ask_p = subparsers.add_parser("ask", help="Query document using conversational RAG")
+    ask_p.add_argument("pdf_path", help="Path to PDF file")
+    ask_p.add_argument("-q", "--query", required=True, help="Question to ask")
+    ask_p.add_argument("--top-k", type=int, default=5, help="Number of chunks to retrieve")
+    ask_p.set_defaults(handler=handle_ask)
 
     return parser
 
