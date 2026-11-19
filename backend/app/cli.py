@@ -100,6 +100,12 @@ def build_parser() -> argparse.ArgumentParser:
     ask_p.add_argument("--top-k", type=int, default=5, help="Number of chunks to retrieve")
     ask_p.set_defaults(handler=handle_ask)
 
+        diag_p = subparsers.add_parser("verify-env", help="Check dependencies and API keys")
+    def handle_diag(args):
+        from scripts.verify_env import check_environment
+        return 0 if check_environment() else 1
+    diag_p.set_defaults(handler=handle_diag)
+
     return parser
 
 
