@@ -22,3 +22,10 @@ def test_health_endpoint(client: TestClient) -> None:
     assert data["status"] == "healthy"
     assert "groq_model" in data
     assert "embedding_model" in data
+
+
+def test_session_not_found(client: TestClient) -> None:
+    """Verify requesting non-existent session returns 404."""
+    resp = client.get("/session/non_existent_uuid_12345")
+    assert resp.status_code == 404
+    assert "detail" in resp.json()
