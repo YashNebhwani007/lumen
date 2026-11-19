@@ -37,5 +37,12 @@ desktop.ini
 ehthumbs.db
 
 # ─── Test artifacts ──────────────────────────────────────
+.pytest_cache/
+.ruff_cache/
+.coverage
+coverage/
+htmlcov/
+*.log
 *.pdf
 !docs/*.pdf
+!backend/tests/fixtures/*.pdf
