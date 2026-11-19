@@ -74,6 +74,30 @@ def parse_multiple_pdfs(file_paths: list[str]) -> list[dict]:
     return all_pages
 
 
+def get_pdf_metadata(file_path: str) -> dict:
+    """
+    Extract core PDF metadata including page count, title, and author.
+
+    Args:
+        file_path: Path to target PDF file.
+
+    Returns:
+        Dict with page count, format, and embedded document metadata tags.
+    """
+    doc = fitz.open(file_path)
+    meta = doc.metadata or {}
+    page_count = len(doc)
+    doc.close()
+    return {
+        "filename": Path(file_path).name,
+        "page_count": page_count,
+        "title": meta.get("title", ""),
+        "author": meta.get("author", ""),
+        "creator": meta.get("creator", ""),
+        "producer": meta.get("producer", ""),
+    }
+
+
 # 2. Text Chunking
 # ─────────────────────────────────────────────────────────────────
 def chunk_document(pages: list[dict]) -> list[dict]:
