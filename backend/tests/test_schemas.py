@@ -30,3 +30,14 @@ def test_chat_response_serialization() -> None:
     dumped = resp.model_dump()
     assert dumped["answer"] == "The revenue is $5M."
     assert len(dumped["sources"]) == 1
+
+
+def test_document_summary_defaults() -> None:
+    """Verify DocumentSummary handles default empty list fields."""
+    from backend.app.schemas import DocumentSummary
+    doc = DocumentSummary(
+        document_type="Report",
+        one_line_summary="A short report.",
+    )
+    assert doc.main_topics == []
+    assert doc.key_findings == []
