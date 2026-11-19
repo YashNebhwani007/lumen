@@ -49,3 +49,11 @@ def test_chat_empty_session_returns_404(client: TestClient) -> None:
     resp = client.post("/chat", json=payload)
     assert resp.status_code == 404
     assert "not found" in resp.json()["detail"].lower()
+
+
+def test_delete_nonexistent_session(client: TestClient) -> None:
+    """Verify deleting a nonexistent session returns false/clean response."""
+    resp = client.delete("/session/non_existent_session_id")
+    assert resp.status_code == 200
+    data = resp.json()
+    assert data["session_id"] == "non_existent_session_id"
