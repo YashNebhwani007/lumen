@@ -156,6 +156,22 @@ def chunk_document(
 
 
 # ─────────────────────────────────────────────────────────────────
+def get_or_create_session_collection(session_id: str):
+    """
+    Centralized collection factory ensuring consistent embedding and metadata binding.
+
+    Args:
+        session_id: Unique session identifier string.
+
+    Returns:
+        ChromaDB collection instance.
+    """
+    return _chroma_client.get_or_create_collection(
+        name=f"session_{session_id}",
+        embedding_function=_embedding_fn,
+    )
+
+
 # 3. Embedding & Storage
 # ─────────────────────────────────────────────────────────────────
 def embed_and_store(chunks: list[dict], session_id: str) -> int:
