@@ -67,3 +67,14 @@ def test_cors_headers_allowed_origin(client: TestClient) -> None:
     }
     resp = client.options("/health", headers=headers)
     assert resp.headers.get("access-control-allow-origin") == "http://localhost:5173"
+
+
+def test_chat_query_exceeds_max_length(client: TestClient) -> None:
+    """Verify chat query exceeding 2000 chars is rejected with 422."""
+    payload = {
+        "session_id": "test_session",
+        "query": "A" * 2005,
+        "chat_history": [],
+    }
+    resp = client.post("/chat", json=payload)
+    assert resp.status_code == 422
