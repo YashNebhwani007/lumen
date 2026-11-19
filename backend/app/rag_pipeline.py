@@ -178,7 +178,12 @@ def embed_and_store(chunks: list[dict], session_id: str) -> int:
 # ─────────────────────────────────────────────────────────────────
 # 4. Semantic Retrieval
 # ─────────────────────────────────────────────────────────────────
-def retrieve(query: str, session_id: str, top_k: int | None = None) -> list[dict]:
+def retrieve(
+    query: str,
+    session_id: str,
+    top_k: int | None = None,
+    max_distance: float | None = None,
+) -> list[dict]:
     """
     Retrieve the most relevant chunks for a query from the session's collection.
 
@@ -220,11 +225,14 @@ def retrieve(query: str, session_id: str, top_k: int | None = None) -> list[dict
     # Unpack ChromaDB's nested list format
     retrieved = []
     for i in range(len(results["ids"][0])):
+        dist = results["distances"][0][i] if results.get("distances") else None
+        if max_distance is not None and dist is not None and dist > max_distance:
+            continue
         retrieved.append({
             "text": results["documents"][0][i],
             "page_number": results["metadatas"][0][i]["page_number"],
             "filename": results["metadatas"][0][i]["filename"],
-            "distance": results["distances"][0][i] if results.get("distances") else None,
+            "distance": dist,
         })
 
     return retrieved
