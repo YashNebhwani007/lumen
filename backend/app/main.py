@@ -93,38 +93,15 @@ Path(settings.CHROMA_DIR).mkdir(parents=True, exist_ok=True)
 
 
 # ─────────────────────────────────────────────────────────────────
-# Request / Response Models
+# Request / Response Models (Imported from schemas module)
 # ─────────────────────────────────────────────────────────────────
-class ChatRequest(BaseModel):
-    query: str = Field(..., min_length=1, max_length=2000)
-    session_id: str = Field(..., min_length=1)
-    chat_history: list[dict] = Field(default_factory=list)
-
-
-class ChatResponse(BaseModel):
-    answer: str
-    sources: list[dict]
-
-
-class UploadResponse(BaseModel):
-    session_id: str
-    summary: dict
-    filename: str
-    page_count: int
-    chunk_count: int
-
-
-class HealthResponse(BaseModel):
-    status: str
-    version: str
-    groq_model: str
-    embedding_model: str
-
-
-class SessionInfoResponse(BaseModel):
-    session_id: str
-    total_chunks: int
-    files: list[str]
+from .schemas import (  # noqa: E402
+    ChatRequest,
+    ChatResponse,
+    HealthResponse,
+    SessionInfoResponse,
+    UploadResponse,
+)
 
 
 # ─────────────────────────────────────────────────────────────────
