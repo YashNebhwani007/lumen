@@ -1,5 +1,5 @@
 """
-AIDocMind — FastAPI Application
+Lumen — FastAPI Application
 
 REST API for uploading PDFs, generating AI summaries, and chatting
 with documents using RAG (Retrieval-Augmented Generation).
@@ -28,13 +28,13 @@ logging.basicConfig(
     level=logging.INFO,
     format="%(asctime)s │ %(name)-20s │ %(levelname)-7s │ %(message)s",
 )
-logger = logging.getLogger("aidocmind")
+logger = logging.getLogger("lumen")
 
 
 # ── App ─────────────────────────────────────────────────────────
 app = FastAPI(
-    title="AIDocMind",
-    description="Upload PDFs, get AI summaries, and chat with your documents.",
+    title="Lumen",
+    description="AI-Powered Document Intelligence Platform with Grounded Citations.",
     version="1.0.0",
 )
 
