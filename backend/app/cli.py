@@ -8,6 +8,8 @@ import json
 import sys
 import uuid
 from pathlib import Path
+
+from backend.app.llm import chat_with_document, generate_summary
 from backend.app.rag_pipeline import (
     chunk_document,
     delete_session,
@@ -15,7 +17,6 @@ from backend.app.rag_pipeline import (
     parse_pdf,
     retrieve,
 )
-from backend.app.llm import chat_with_document, generate_summary
 
 
 def handle_parse(args: argparse.Namespace) -> int:
@@ -28,7 +29,7 @@ def handle_parse(args: argparse.Namespace) -> int:
     print(f"Extracted {len(pages)} pages with text from {path.name}:")
     for p in pages:
         print(f"--- Page {p['page_number']} ---")
-        preview = p['text'][:args.preview_chars] if args.preview_chars else p['text']
+        preview = p["text"][: args.preview_chars] if args.preview_chars else p["text"]
         print(preview)
     return 0
 
@@ -100,10 +101,13 @@ def build_parser() -> argparse.ArgumentParser:
     ask_p.add_argument("--top-k", type=int, default=5, help="Number of chunks to retrieve")
     ask_p.set_defaults(handler=handle_ask)
 
-        diag_p = subparsers.add_parser("verify-env", help="Check dependencies and API keys")
+    diag_p = subparsers.add_parser("verify-env", help="Check dependencies and API keys")
+
     def handle_diag(args):
         from scripts.verify_env import check_environment
+
         return 0 if check_environment() else 1
+
     diag_p.set_defaults(handler=handle_diag)
 
     return parser

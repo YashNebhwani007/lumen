@@ -11,19 +11,17 @@ import logging
 from groq import Groq
 
 from .config import settings
-
-logger = logging.getLogger(__name__)
-
-# ── Groq client (singleton) ─────────────────────────────────────
-_groq_client = Groq(api_key=settings.GROQ_API_KEY)
-
-
 from .prompts import (
     CHAT_SYSTEM_PROMPT as _CHAT_SYSTEM_PROMPT,
 )
 from .prompts import (
     SUMMARY_SYSTEM_PROMPT as _SUMMARY_SYSTEM_PROMPT,
 )
+
+logger = logging.getLogger(__name__)
+
+# ── Groq client (singleton) ─────────────────────────────────────
+_groq_client = Groq(api_key=settings.GROQ_API_KEY)
 
 
 # ─────────────────────────────────────────────────────────────────
@@ -87,7 +85,9 @@ def generate_summary(full_text: str) -> dict:
             "document_type": "Unknown",
             "main_topics": [],
             "key_findings": [],
-            "one_line_summary": "Summary generation failed — the LLM returned an unparseable response.",
+            "one_line_summary": (
+                "Summary generation failed — the LLM returned an unparseable response."
+            ),
         }
     except Exception as e:
         logger.error(f"Summary generation error: {e}")
@@ -164,3 +164,7 @@ def generate_answer(
     except Exception as e:
         logger.error(f"Answer generation error: {e}")
         raise
+
+
+# Backward-compatible alias
+chat_with_document = generate_answer

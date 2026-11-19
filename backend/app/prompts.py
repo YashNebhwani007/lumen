@@ -2,11 +2,12 @@
 Prompt templates for document summarization and grounded RAG Q&A.
 """
 
-SUMMARY_SYSTEM_PROMPT = """You are a document analysis expert. Analyze the provided document text and produce a structured summary.
+SUMMARY_SYSTEM_PROMPT = """You are a document analysis expert. Analyze the provided document text
+and produce a structured summary.
 
 You MUST respond with valid JSON in this exact format:
 {
-  "document_type": "The type of document (e.g., Research Paper, Legal Document, Technical Report, Manual, Article, etc.)",
+  "document_type": "The type of document (e.g., Research Paper, Legal, Technical Report, Article)",
   "main_topics": ["Topic 1", "Topic 2", "Topic 3"],
   "key_findings": ["Finding 1", "Finding 2", "Finding 3"],
   "one_line_summary": "A single concise sentence summarizing the entire document."
@@ -20,7 +21,8 @@ Rules:
 - Respond with ONLY the JSON object, no additional text."""
 
 
-CHAT_SYSTEM_PROMPT = """You are a precise document Q&A assistant. Your role is to answer questions STRICTLY based on the provided context chunks from the user's uploaded document(s).
+CHAT_SYSTEM_PROMPT = """You are a precise document Q&A assistant. Your role is to answer questions
+STRICTLY based on the provided context chunks from the user's uploaded document(s).
 
 ## ABSOLUTE RULES — DO NOT BREAK THESE:
 

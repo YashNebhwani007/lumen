@@ -33,7 +33,7 @@ logger = logging.getLogger("lumen")
 app = FastAPI(
     title="Lumen",
     description="AI-Powered Document Intelligence Platform with Grounded Citations.",
-    version="1.0.0",
+    version="1.1.0",
 )
 
 # CORS — allow the Vite frontend dev server
@@ -108,7 +108,7 @@ async def root_index() -> dict[str, str]:
     return {
         "service": "Lumen Document Intelligence API",
         "status": "online",
-        "version": "1.0.0",
+        "version": "1.1.0",
         "docs_url": "/docs",
     }
 
@@ -118,7 +118,7 @@ async def health_check() -> dict[str, str]:
     """Health check endpoint returning service status, version, and model configurations."""
     return {
         "status": "healthy",
-        "version": "1.0.0",
+        "version": "1.1.0",
         "groq_model": settings.GROQ_MODEL,
         "embedding_model": settings.EMBEDDING_MODEL,
     }
