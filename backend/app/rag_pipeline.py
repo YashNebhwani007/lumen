@@ -100,20 +100,25 @@ def get_pdf_metadata(file_path: str) -> dict:
 
 # 2. Text Chunking
 # ─────────────────────────────────────────────────────────────────
-def chunk_document(pages: list[dict]) -> list[dict]:
+def chunk_document(
+    pages: list[dict],
+    chunk_size: int | None = None,
+    chunk_overlap: int | None = None,
+) -> list[dict]:
     """
     Split page-level text into overlapping chunks while preserving metadata.
 
-    Uses LangChain RecursiveCharacterTextSplitter with:
-      chunk_size  = settings.CHUNK_SIZE   (default 500)
-      chunk_overlap = settings.CHUNK_OVERLAP (default 50)
+    Allows runtime override of chunk_size and chunk_overlap for tuning.
 
     Returns:
         List of dicts: [{"text": "...", "page_number": N, "filename": "...", "chunk_id": "..."}]
     """
+    effective_chunk_size = chunk_size or settings.CHUNK_SIZE
+    effective_overlap = chunk_overlap or settings.CHUNK_OVERLAP
+
     splitter = RecursiveCharacterTextSplitter(
-        chunk_size=settings.CHUNK_SIZE,
-        chunk_overlap=settings.CHUNK_OVERLAP,
+        chunk_size=effective_chunk_size,
+        chunk_overlap=effective_overlap,
         length_function=len,
         is_separator_regex=False,
     )
