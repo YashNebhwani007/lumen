@@ -22,3 +22,12 @@ def test_cli_no_args_prints_help(capsys) -> None:
     assert exit_code == 0
     captured = capsys.readouterr()
     assert "usage:" in captured.out
+
+
+def test_cli_parse_subcommand(sample_pdf_path, capsys) -> None:
+    """Verify lumen parse extracts pages and prints to stdout."""
+    exit_code = main(["parse", str(sample_pdf_path)])
+    assert exit_code == 0
+    captured = capsys.readouterr()
+    assert "Extracted 2 pages" in captured.out
+    assert "Page 1" in captured.out
