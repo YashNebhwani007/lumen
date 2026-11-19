@@ -20,3 +20,10 @@ def test_clean_storage(tmp_path: Path) -> None:
     )
     assert result["removed_files"] == 1
     assert not test_file.exists()
+
+
+def test_verify_env_check() -> None:
+    """Verify check_environment executes and returns a boolean status."""
+    from scripts.verify_env import check_environment
+    result = check_environment()
+    assert isinstance(result, bool)
