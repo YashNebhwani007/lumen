@@ -57,3 +57,13 @@ def test_delete_nonexistent_session(client: TestClient) -> None:
     assert resp.status_code == 200
     data = resp.json()
     assert data["session_id"] == "non_existent_session_id"
+
+
+def test_cors_headers_allowed_origin(client: TestClient) -> None:
+    """Verify CORS middleware adds Access-Control-Allow-Origin header."""
+    headers = {
+        "Origin": "http://localhost:5173",
+        "Access-Control-Request-Method": "GET",
+    }
+    resp = client.options("/health", headers=headers)
+    assert resp.headers.get("access-control-allow-origin") == "http://localhost:5173"
