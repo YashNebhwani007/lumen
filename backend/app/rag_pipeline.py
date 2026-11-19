@@ -98,6 +98,24 @@ def get_pdf_metadata(file_path: str) -> dict:
     }
 
 
+def is_scanned_pdf(pages: list[dict], min_avg_chars: int = 50) -> bool:
+    """
+    Detect whether an ingested PDF appears to be a scanned document lacking text.
+
+    Args:
+        pages: Output list from parse_pdf().
+        min_avg_chars: Minimum average characters per page expected for digital text.
+
+    Returns:
+        True if the document likely contains scanned images requiring OCR.
+    """
+    if not pages:
+        return True
+    total_chars = sum(len(p.get("text", "")) for p in pages)
+    avg_chars = total_chars / len(pages)
+    return avg_chars < min_avg_chars
+
+
 # 2. Text Chunking
 # ─────────────────────────────────────────────────────────────────
 def chunk_document(
