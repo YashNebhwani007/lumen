@@ -36,4 +36,16 @@ def test_upload_rejects_non_pdf(client: TestClient) -> None:
     files = {"file": ("malicious.txt", b"plain text data", "text/plain")}
     resp = client.post("/upload", files=files)
     assert resp.status_code == 400
-    assert "Only PDF files are supported" in resp.json()["detail"]
+    assert "Only PDF files are accepted" in resp.json()["detail"]
+
+
+def test_chat_empty_session_returns_404(client: TestClient) -> None:
+    """Verify chat query against unknown session returns 404."""
+    payload = {
+        "session_id": "missing_session_abc",
+        "query": "What is the document about?",
+        "chat_history": [],
+    }
+    resp = client.post("/chat", json=payload)
+    assert resp.status_code == 404
+    assert "not found" in resp.json()["detail"].lower()
